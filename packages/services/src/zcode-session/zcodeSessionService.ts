@@ -42,12 +42,18 @@ interface CreateZCodeSessionServiceOptions {
    */
   taskIndexSyncer?: ZCodeTaskIndexSyncer;
   cuaProductMcpServerResolver?: CuaProductMcpServerResolver;
+  /** Called only after explicit session/close and a successful idle-workspace check. */
+  onManagedSandboxSessionClosed?: (params: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+  }) => Promise<void> | void;
 }
 
 export function createZCodeSessionService({
   agentService,
   taskIndexSyncer,
   cuaProductMcpServerResolver,
+  onManagedSandboxSessionClosed,
 }: CreateZCodeSessionServiceOptions): IZCodeSessionService {
   const { withApiRetryRuntime } = createZCodeSessionApiRetryRuntimeTracker();
   const deferredDraftSessions = createZCodeDeferredDraftRegistry();
@@ -418,9 +424,40 @@ export function createZCodeSessionService({
       return Promise.resolve();
     },
 
-    closeSession(params: ZCodeTaskTarget) {
+    async closeSession(params: ZCodeTaskTarget) {
       deferredDraftSessions.forget(params);
-      return agentService.closeSession(params).then(() => undefined);
+      await agentService.closeSession(params);
+      if (!onManagedSandboxSessionClosed) return;
+
+      // Browser/WebSocket disconnect never reaches this explicit API. After close completes,
+      // inspect the authoritative workspace session projection before pausing its shared sandbox;
+      // a sibling running/waiting session keeps the E2B runtime available.
+      try {
+        const sessions = await agentService.listSessions({
+          workspacePath: params.workspacePath,
+          ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+          limit: 500,
+        });
+        if (
+          sessions.length >= 500 ||
+          sessions.some((session) => session.status === "running" || session.status === "waiting")
+        ) {
+          return;
+        }
+        await onManagedSandboxSessionClosed({
+          workspacePath: params.workspacePath,
+          ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+        });
+      } catch (error) {
+        // A read failure is not proof of idleness: leave the sandbox running rather than pausing
+        // active work on a stale or unavailable session projection.
+        logger.warn(undefined, "[zcode-session-service] managed sandbox left running after session close", {
+          error: error instanceof Error ? error.message : String(error),
+          sessionId: params.sessionId,
+          workspaceIdentity: params.workspaceIdentity ?? null,
+          workspacePath: params.workspacePath,
+        });
+      }
     },
 
     async closeDeferredDraftSession(params: ZCodeTaskTarget) {

@@ -23,6 +23,7 @@ import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@zcode/shared";
 import {
   ServiceCollection,
   IZCodeAgentService,
+  IManagedSandboxService,
   createZCodeAgentConnectionScope,
   IBotsService,
   IProviderProvisioningTargetService,
@@ -131,6 +132,18 @@ function setupChannelServer(
       },
     });
   }
+  if (clientMode !== "desktop-continuous" && services.getOptional(IManagedSandboxService)) {
+    const rejectManagedSandboxOperation = async () => {
+      throw new Error("Managed sandbox operations are available only to the trusted Host channel.");
+    };
+    overrides.set(IManagedSandboxService.channelName, {
+      ensureWorkspace: rejectManagedSandboxOperation,
+      list: rejectManagedSandboxOperation,
+      restore: rejectManagedSandboxOperation,
+      pause: rejectManagedSandboxOperation,
+      onDidChange: () => ({ dispose() {} }),
+    });
+  }
   services.exposeOnChannelServer(server, overrides);
   socket.onClose(() => {
     peer?.dispose();
@@ -144,6 +157,8 @@ export interface HttpServerOptions {
   topicResourcePeers?: TopicResourcePeers;
   serverId?: string;
   virtualProjects?: boolean;
+  /** Advertise the E2B service only when it is configured and registered on /ws/host. */
+  managedSandboxes?: boolean;
   migrationFailedPathCount?: number;
   workspaceIdentityMapper?: SourceServerWorkspaceIdentityMapper;
   name?: string;
@@ -198,6 +213,7 @@ function createServerInfo(options: HttpServerOptions): ServerRemoteInfo {
       ...(options.virtualProjects ? { virtualProjects: true } : {}),
       processResourceTelemetry: true,
       remoteConversationTelemetry: true,
+      ...(options.managedSandboxes ? { managedSandboxes: true } : {}),
     },
   });
 }

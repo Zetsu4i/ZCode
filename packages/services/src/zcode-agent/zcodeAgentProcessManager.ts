@@ -63,6 +63,10 @@ export interface ZCodeAgentCommandResolverContext {
   workspacePath: string;
   workspaceIdentity?: string;
   workspaceKey: string;
+  /** Process lane lets remote runtimes reattach to the correct durable agent process. */
+  lane?: string;
+  /** Probes must not provision external resources; only actual process starts may do so. */
+  resolutionMode?: "launch" | "probe";
 }
 
 export type ZCodeAgentCommandResolver = (
@@ -1173,7 +1177,9 @@ export class ZCodeAgentProcessManager {
     const command = await this.commandResolver({
       ...params,
       ...(this.presentationSurface ? { presentationSurface: this.presentationSurface } : {}),
+      ...(this.lane ? { lane: this.lane } : {}),
       workspaceKey,
+      resolutionMode: "launch",
     });
     const resolveCommandDurationMs = Date.now() - resolveCommandStartedAt;
     if (!command) {
@@ -1725,7 +1731,9 @@ export class ZCodeAgentProcessManager {
       const command = await this.commandResolver({
         ...params,
         ...(this.presentationSurface ? { presentationSurface: this.presentationSurface } : {}),
+        ...(this.lane ? { lane: this.lane } : {}),
         workspaceKey,
+        resolutionMode: "probe",
       });
       return command
         ? { available: true, workspaceKey }

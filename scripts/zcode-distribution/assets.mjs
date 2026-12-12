@@ -24,6 +24,10 @@ const runtimePackageNames = [
   "hono",
   "yaml",
   "yazl",
+  // The E2B HTTP bridge and Prisma-backed managed-sandbox store remain external at runtime.
+  "e2b",
+  "@prisma/client",
+  "prisma",
   // HTTP bundle 将 yauzl 外置；发行包必须携带它，否则脱离仓库就无法启动后端。
   "yauzl",
   "node-forge",
@@ -170,6 +174,24 @@ export async function copyRuntimeNodeModules(packageRoot) {
     packageRoot: resolve(packageRoot, "agent"),
     requireFrom: createRequire(resolve(root, "apps/zcode-cli/packages/cli/package.json")),
     seen: new Set(),
+  });
+
+  // Prisma's generated engine/client lives in the nearest node_modules/.prisma directory,
+  // not inside @prisma/client itself. Resolve the same bare specifier used by Prisma's package
+  // entrypoint so hoisted and pnpm virtual-store layouts both stage the active generated client.
+  let generatedClientRoot;
+  try {
+    generatedClientRoot = dirname(requireFromServer.resolve(".prisma/client/default"));
+  } catch {
+    throw new Error("Prisma Client was not generated before distribution staging; run the server build first.");
+  }
+  if (!(await pathExists(generatedClientRoot))) {
+    throw new Error("Prisma Client was not generated before distribution staging; run the server build first.");
+  }
+  await cp(generatedClientRoot, resolve(packageRoot, "node_modules", ".prisma", "client"), {
+    dereference: true,
+    force: true,
+    recursive: true,
   });
 }
 

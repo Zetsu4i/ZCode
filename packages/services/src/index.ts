@@ -351,6 +351,11 @@ export {
   type ManagedWorktreeWorkspace,
   type StartManagedWorktreeCreationResult,
 } from "#src/managed-worktree-tasks/contract.js";
+export {
+  IManagedSandboxService,
+  type ManagedSandboxSummary,
+  type ManagedSandboxState,
+} from "#src/managed-sandboxes/contract.js";
 export type {
   ProjectTree,
   ProjectTask,

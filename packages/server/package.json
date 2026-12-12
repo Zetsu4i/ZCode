@@ -11,9 +11,11 @@
     "./source-server/*.js": "./src/source-server/*.ts"
   },
   "scripts": {
-    "dev": "node ../../scripts/build-windows-runtime-host.mjs --if-windows --ensure && tsup --watch --onSuccess 'node dist/entry-http.js'",
-    "build": "tsup && pnpm run build:remote",
+    "dev": "pnpm run db:generate && node ../../scripts/build-windows-runtime-host.mjs --if-windows --ensure && tsup --watch --onSuccess 'node dist/entry-http.js'",
+    "build": "pnpm run db:generate && tsup && pnpm run build:remote",
     "build:remote": "tsx build-remote.ts",
+    "db:generate": "prisma generate --schema prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix"
   },
@@ -30,6 +32,9 @@
     "@zcode/services": "workspace:*",
     "@zcode/shared": "workspace:*",
     "axios": "^1.13.6",
+    "@prisma/client": "6.19.0",
+    "e2b": "2.67.1",
+    "prisma": "6.19.0",
     "combined-stream": "^1.0.8",
     "follow-redirects": "^1.16.0",
     "form-data": "^4.0.5",

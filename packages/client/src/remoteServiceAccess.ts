@@ -17,6 +17,7 @@ import {
   IProjectService,
   IManagedWorktreeInventoryService,
   IManagedWorktreeService,
+  IManagedSandboxService,
   ITaskGroupService,
   IRemoteProjectService,
   ICuaPermissionService,
@@ -94,6 +95,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly projectService: IProjectService;
   readonly managedWorktreeService?: IManagedWorktreeService;
   readonly managedWorktreeInventoryService?: IManagedWorktreeInventoryService;
+  readonly managedSandboxService?: IManagedSandboxService;
   readonly remoteProjectService: IRemoteProjectService;
   // cuaPermissionService 在 IServiceAccessor 上是可选（远端/bots host 不提供），但桌面 renderer
   // 经 RPC 一定能拿到（main host 始终注册此 descriptor；非 macOS / 未启用时方法返回 available:false）。
@@ -153,6 +155,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       extensionsService?: boolean;
       managedWorktreeService?: boolean;
       managedWorktreeInventoryService?: boolean;
+      managedSandboxService?: boolean;
       windowProjectDirectory?: boolean;
     } = {},
   ) {
@@ -230,6 +233,11 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.managedWorktreeInventoryService = options.managedWorktreeInventoryService
       ? ProxyChannel.toService<IManagedWorktreeInventoryService>(
           channelClient.getChannel(IManagedWorktreeInventoryService.channelName),
+        )
+      : undefined;
+    this.managedSandboxService = options.managedSandboxService
+      ? ProxyChannel.toService<IManagedSandboxService>(
+          channelClient.getChannel(IManagedSandboxService.channelName),
         )
       : undefined;
     this.zcodeSessionService = ProxyChannel.toService<IZCodeSessionService>(

@@ -6,6 +6,7 @@ import type {
   IManagedWorktreeInventoryService,
   IManagedWorktreeService,
 } from "#src/managed-worktree-tasks/contract.js";
+import type { IManagedSandboxService } from "#src/managed-sandboxes/contract.js";
 import type { IGenUiService } from "./gen-ui/contract.js";
 import { IOffPeakTaskService } from "./session/offPeakTask.js";
 import type { IHighspeedCardService } from "./highspeed/highspeedCard.js";
@@ -74,6 +75,8 @@ export interface IServiceAccessor {
   readonly managedWorktreeService?: IManagedWorktreeService;
   /** 受管 worktree 的设备级管理（设置页）；本机 base 或远端设备的 source-settings attachment 提供。 */
   readonly managedWorktreeInventoryService?: IManagedWorktreeInventoryService;
+  /** Managed E2B runtime for Server-backed Web workspaces; Desktop Hosts omit this capability. */
+  readonly managedSandboxService?: IManagedSandboxService;
   readonly remoteProjectService?: IRemoteProjectService;
   readonly windowProjectDirectory?: WindowProjectDirectoryServices;
   readonly fileService: IFileService;

@@ -1332,6 +1332,11 @@ export function createLocalServices(options: {
   // 注入点：默认 resolver 已能覆盖 dev/桌面/SSH 远端三类形态；
   // 测试或特殊宿主想强制走自定义 binary/参数时从这里注入。
   zcodeAgentCommandResolver?: ZCodeAgentCommandResolver;
+  /** Standalone Server's managed sandbox is paused only after explicit close and an idle check. */
+  onManagedSandboxSessionClosed?: (params: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+  }) => Promise<void> | void;
   /** Desktop Main 提前异步采集的本机 runtime 环境；Local Host 注入后不再同步启动 login shell。 */
   runtimeProcessEnvPatch?: Record<string, string>;
   /** 仅桌面 Local Host 有本机发布目标时注入；安装前路径固定，仅定位程序，不下发给远端或 Web。 */
@@ -2746,6 +2751,9 @@ export function createLocalServices(options: {
     agentService: zcodeAgentService,
     taskIndexSyncer: zcodeTaskIndexSyncer,
     cuaProductMcpServerResolver,
+    ...(options?.onManagedSandboxSessionClosed
+      ? { onManagedSandboxSessionClosed: options.onManagedSandboxSessionClosed }
+      : {}),
   });
   const gitCommitMessageGenerator = new GitCommitMessageGenerator({
     currentModelProvider: {
@@ -3631,6 +3639,10 @@ export async function createServerHostServices(options: {
   zcodeBuiltinProviderConfigFilePath: string;
   providerProvisioningTargetEnabled?: boolean;
   credentialCipherProvider?: CredentialCipher;
+  zcodeAgentCommandResolver?: NonNullable<Parameters<typeof createLocalServices>[0]>["zcodeAgentCommandResolver"];
+  onManagedSandboxSessionClosed?: NonNullable<
+    Parameters<typeof createLocalServices>[0]
+  >["onManagedSandboxSessionClosed"];
   /** 正在进行的受管 worktree 操作（docs/git/worktree.md §6.4）：Core 列入运行中任务清单。 */
   worktreeActivityReporter?: NonNullable<
     Parameters<typeof createLocalServices>[0]
@@ -3680,6 +3692,12 @@ export async function createServerHostServices(options: {
     topicResourceRelayChannel: options.topicResourceRelayChannel,
     projectStorageHostId,
     sourceServerWorkspaceService,
+    ...(options.zcodeAgentCommandResolver
+      ? { zcodeAgentCommandResolver: options.zcodeAgentCommandResolver }
+      : {}),
+    ...(options.onManagedSandboxSessionClosed
+      ? { onManagedSandboxSessionClosed: options.onManagedSandboxSessionClosed }
+      : {}),
     ...(options.worktreeActivityReporter
       ? { worktreeActivityReporter: options.worktreeActivityReporter }
       : {}),
